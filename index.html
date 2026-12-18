@@ -133,7 +133,7 @@ function list(){
 }
 function scan(){
  var d=S.draft,h='<h1>Beleg scannen</h1>'+(S.msg?'<div class="hint" role="alert" style="color:var(--warn);font-weight:600">'+esc(S.msg)+'</div>':'')+'<div class="card"><label class="drop"><input type="file" accept="image/*,application/pdf" capture="environment" onchange="pick(this)">'+(d&&d.img?'<img class="pv" src="'+d.img+'" alt="Beleg-Vorschau">':'📷 Rechnung oder Kontoauszug fotografieren<br><span class="mute">oder Datei auswählen</span>')+'</label>';
- h+='<div class="hint">Prototyp: Die automatische Texterkennung kommt in der echten App. Hier trägst du die Werte noch selbst ein, die Kategorie wird aber schon automatisch vorgeschlagen.</div></div>';
+ h+=(d&&d.img?'<button class="go" onclick="runOcr()">Text vom Beleg erkennen</button><div class="mute" id="ocs" aria-live="polite" style="margin-top:8px"></div>':'')+'<div class="hint">Die Texterkennung läuft auf deinem Gerät, das Foto wird nicht hochgeladen. Beim ersten Mal wird einmalig die Sprachdatei geladen. Prüfe die erkannten Werte immer kurz nach.</div></div>';
  var t=Object.assign({t:"",a:"",d:new Date().toISOString().slice(0,10),c:"Sonstiges"},d||{});
  h+='<div class="card"><label for="f1">Händler / Verwendungszweck</label><input id="f1" value="'+esc(t.t)+'" oninput="S.draft=S.draft||{};S.draft.t=this.value;var c=guess(this.value);S.draft.c=c;document.getElementById(\'f4\').value=c">';
  h+='<label for="f2">Betrag in €</label><input id="f2" type="number" step="0.01" inputmode="decimal" value="'+t.a+'" oninput="S.draft=S.draft||{};S.draft.a=this.value">';
@@ -150,7 +150,28 @@ function sample(){S.bon="Vollmilch 1,19\nVollkornbrot 2,49\nBananen 1,69\nShampo
 function readBon(){var el=document.getElementById("b1");if(el)S.bon=el.value;var its=[];(S.bon||"").split("\n").forEach(function(l){var m=l.trim().match(/^(.+?)\s+(-?\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?$/i);if(m){its.push({n:m[1],a:parseFloat(m[2].replace(",",".")),c:guessItem(m[1])})}});if(!its.length){S.msg="Keine Positionen gefunden. Schreibe pro Zeile Produkt und Preis, z. B. Milch 1,19";S.items=null;draw();return}S.items=its;S.msg="";draw()}
 function setItem(i,c){S.items[i].c=c;LEARN[S.items[i].n.toLowerCase()]=c;try{localStorage.setItem("kb3",JSON.stringify(LEARN))}catch(e){}draw()}
 function saveBon(){var d=S.draft||{},h=(d.t||"").trim();if(!h){S.msg="Bitte oben einen Händler eintragen, z. B. REWE.";draw();return}var dd=d.d||new Date().toISOString().slice(0,10),g={};var bid="b"+Date.now();S.items.forEach(function(it,k){S.tx.push({id:Date.now()+k,d:dd,t:it.n,h:h,b:bid,a:it.a,c:it.c})});S.m=dd.slice(0,7);S.items=null;S.bon="";S.draft=null;S.tab="home";save();draw()}
-function pick(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){S.draft=S.draft||{};S.draft.img=f.type.indexOf("image")===0?r.result:null;draw()};r.readAsDataURL(f)}
+function pick(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){S.draft=S.draft||{};if(f.type.indexOf("image")!==0){S.draft.img=null;draw();return}var im=new Image();im.onload=function(){var k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);S.draft.img=c.toDataURL("image/jpeg",0.9);draw()};im.onerror=function(){S.draft.img=r.result;draw()};im.src=r.result};r.readAsDataURL(f)}
+function loadTess(cb){if(window.Tesseract)return cb();var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=cb;sc.onerror=function(){S.msg="Die Texterkennung konnte nicht geladen werden. Beim ersten Mal brauchst du Internet.";draw()};document.head.appendChild(sc)}
+function say(t){var e=document.getElementById("ocs");if(e)e.textContent=t}
+function runOcr(){if(!S.draft||!S.draft.img)return;say("Texterkennung wird geladen …");loadTess(function(){Tesseract.recognize(S.draft.img,"deu",{logger:function(m){say(m.status==="recognizing text"?"Erkenne Text … "+Math.round(m.progress*100)+" %":"Lade Sprachdatei …")}}).then(function(r){applyOcr(r.data.text)}).catch(function(){S.msg="Die Erkennung hat nicht geklappt. Versuche ein schärferes Foto bei gutem Licht.";draw()})})}
+function applyOcr(text){
+ var SKIP=/\b(summe|gesamt|total|zu zahlen|bar|ec|karte|kartenzahlung|mwst|steuer|netto|brutto|rückgeld|gegeben|betrag|girocard|visa|mastercard)\b/i,TOT=/(summe|gesamt|total|zu zahlen)/i;
+ var lines=text.split("\n").map(function(l){return l.trim()}).filter(Boolean),items=[],soll=null;
+ lines.forEach(function(l){var m=l.match(/^(.{2,}?)\s+(-?\d{1,4}[.,]\d{2})\s*(?:[ABab*]|€|EUR)?\s*$/);if(!m)return;var a=parseFloat(m[2].replace(",","."));if(TOT.test(m[1])){soll=a;return}if(SKIP.test(m[1])||!/[A-Za-zÄÖÜäöüß]{2,}/.test(m[1]))return;items.push({n:m[1].replace(/^\d+\s*[xX]?\s+/,"").trim(),a:a})});
+ var up=text.toUpperCase(),shops=["REWE","EDEKA","ALDI","LIDL","NETTO","ROSSMANN","PENNY","KAUFLAND","NORMA","MÜLLER","TEGUT","DM"],shop="";
+ shops.forEach(function(k){if(!shop&&new RegExp("(^|[^A-ZÄÖÜ])"+k+"([^A-ZÄÖÜ]|$)").test(up))shop=k.charAt(0)+k.slice(1).toLowerCase()});
+ if(shop==="Dm")shop="dm";
+ if(!shop){var fl=lines.filter(function(l){return /[A-Za-zÄÖÜäöüß]{3,}/.test(l)})[0];shop=fl?fl.slice(0,30):""}
+ var dm=text.match(/(\d{2})\.(\d{2})\.(\d{4}|\d{2})/),date=dm?(dm[3].length===2?"20"+dm[3]:dm[3])+"-"+dm[2]+"-"+dm[1]:null;
+ S.draft=S.draft||{};if(shop)S.draft.t=shop;if(date)S.draft.d=date;
+ if(!items.length){S.msg="Auf dem Foto wurden keine Positionen erkannt. Trage sie unten von Hand ein.";draw();return}
+ S.bon=items.map(function(it){return it.n+" "+it.a.toFixed(2).replace(".",",")}).join("\n");
+ var e=document.getElementById("b1");if(e)e.value=S.bon;
+ readBon();
+ var sum=Math.round(total(items)*100)/100;
+ S.msg=items.length+" Positionen erkannt, Summe "+eur(sum)+(soll!==null?(Math.abs(soll-sum)<0.005?" – stimmt mit dem Bon überein.":". Laut Bon: "+eur(soll)+" – bitte Positionen prüfen."):". Bitte Positionen prüfen.");
+ draw();
+}
 function add(){
  var t=S.draft||{},v=(document.getElementById("f1").value||"").trim(),a=parseFloat(document.getElementById("f2").value),d=document.getElementById("f3").value,c=document.getElementById("f4").value;
  if(!v||!(a>0)||!d){S.msg="Bitte Händler, Betrag und Datum ausfüllen.";draw();return}
