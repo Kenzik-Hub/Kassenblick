@@ -76,9 +76,9 @@ function inM(m){return S.tx.filter(function(t){return t.d.slice(0,7)===m})}
 function sums(list){var s={};Object.keys(CATS).forEach(function(c){s[c]=0});list.forEach(function(t){s[t.c]=(s[t.c]||0)+t.a});return s}
 function total(list){return list.reduce(function(a,t){return a+t.a},0)}
 function guess(t){t=(t||"").toLowerCase();for(var c in KEYS){if(KEYS[c].some(function(k){return t.indexOf(k)>-1}))return c}return "Sonstiges"}
-var PK={"Lebensmittel":["milch","brot","brötchen","butter","käse","joghurt","apfel","äpfel","banane","tomate","nudel","reis","eier","fleisch","wurst","schinken","kaffee","wasser","saft","bier","wein","schoko","müsli","gurke","kartoffel","hähnchen","lachs","salat","mehl","zucker"],"Haushalt":["shampoo","duschgel","zahnpasta","spülmittel","waschmittel","toilettenpapier","müllbeutel","seife","taschentücher","küchenrolle","deo"],"Gesundheit":["aspirin","ibuprofen","tablette","pflaster","hustensaft","vitamin","nasenspray"],"Auto":["benzin","diesel","super e10","motoröl","scheibenwisch","adblue"],"Freizeit":["zeitschrift","kino","ticket","buch","spiel"],"Shopping":["t-shirt","hose","jacke","schuhe","kabel","ladegerät"]};
+var PK={"Lebensmittel":["pfand","eis","nutella","chips","nic nac","multi","orange","limo","cola","mineral","sprudel","pfand","milch","brot","brötchen","butter","käse","joghurt","apfel","äpfel","banane","tomate","nudel","reis","eier","fleisch","wurst","schinken","kaffee","wasser","saft","bier","wein","schoko","müsli","gurke","kartoffel","hähnchen","lachs","salat","mehl","zucker"],"Haushalt":["shampoo","duschgel","zahnpasta","spülmittel","waschmittel","toilettenpapier","müllbeutel","seife","taschentücher","küchenrolle","deo"],"Gesundheit":["aspirin","ibuprofen","tablette","pflaster","hustensaft","vitamin","nasenspray"],"Auto":["benzin","diesel","super e10","motoröl","scheibenwisch","adblue"],"Freizeit":["zeitschrift","kino","ticket","buch","spiel"],"Shopping":["t-shirt","hose","jacke","schuhe","kabel","ladegerät"]};
 var LEARN={};try{LEARN=JSON.parse(localStorage.getItem("kb3")||"{}")||{}}catch(e){}
-function guessItem(n){var l=n.toLowerCase();if(LEARN[l])return LEARN[l];for(var c in PK){if(PK[c].some(function(k){return l.indexOf(k)>-1}))return c}return "Sonstiges"}
+function guessItem(n){var l=n.toLowerCase();if(LEARN[l])return LEARN[l];for(var c in PK){if(PK[c].some(function(k){return l.indexOf(k)>-1}))return c}if(/rewe|edeka|aldi|lidl|netto|penny|kaufland|norma|tegut/i.test((S.draft&&S.draft.t)||""))return "Lebensmittel";return "Sonstiges"}
 function dot(c){return '<span class="dot" style="background:'+CATS[c]+'"></span>'}
 function dt(d){var p=d.split("-");return p[2]+"."+p[1]+"."}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -151,16 +151,28 @@ function pick(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload
 function loadTess(cb){if(window.Tesseract)return cb();var sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";sc.onload=cb;sc.onerror=function(){S.msg="Die Texterkennung konnte nicht geladen werden. Beim ersten Mal brauchst du Internet.";draw()};document.head.appendChild(sc)}
 function say(t){var e=document.getElementById("ocs");if(e)e.textContent=t}
 function runOcr(){if(!S.draft||!S.draft.img)return;say("Texterkennung wird geladen …");loadTess(function(){Tesseract.recognize(S.draft.img,"deu",{logger:function(m){say(m.status==="recognizing text"?"Erkenne Text … "+Math.round(m.progress*100)+" %":"Lade Sprachdatei …")}}).then(function(r){applyOcr(r.data.text)}).catch(function(){S.msg="Die Erkennung hat nicht geklappt. Versuche ein schärferes Foto bei gutem Licht.";draw()})})}
-function applyOcr(text){
- var SKIP=/\b(summe|gesamt|total|zu zahlen|bar|ec|karte|kartenzahlung|mwst|steuer|netto|brutto|rückgeld|gegeben|betrag|girocard|visa|mastercard)\b/i,TOT=/(summe|gesamt|total|zu zahlen)/i;
+function parseReceipt(text){
+ var SKIP=/\b(summe|gesamt|total|zu zahlen|bar|ec|karte|kartenzahlung|mwst|steuer|netto|brutto|rückgeld|gegeben|betrag|girocard|visa|mastercard|payback|umsatz|posten|kunde|punkte)\b/i,TOT=/(summe|gesamt|total|zu zahlen)/i;
  var lines=text.split("\n").map(function(l){return l.trim()}).filter(Boolean),items=[],soll=null;
- lines.forEach(function(l){var m=l.match(/^(.{2,}?)\s+(-?\d{1,4}[.,]\d{2})\s*(?:[ABab*]|€|EUR)?\s*$/);if(!m)return;var a=parseFloat(m[2].replace(",","."));if(TOT.test(m[1])){soll=a;return}if(SKIP.test(m[1])||!/[A-Za-zÄÖÜäöüß]{2,}/.test(m[1]))return;items.push({n:m[1].replace(/^\d+\s*[xX]?\s+/,"").trim(),a:a})});
+ lines.forEach(function(l){
+  var m=l.match(/^(.{2,}?)\s+(-?\d{1,4}[.,]\d{2})\s*(?:€|EUR)?\s*\*?[A-Za-z]{0,2}\s*$/);
+  if(!m)return;
+  var a=parseFloat(m[2].replace(",","."));
+  if(TOT.test(m[1])){soll=a;return}
+  if(a<0){if(items.length){var li=items[items.length-1];li.a=Math.round((li.a+a)*100)/100}return}
+  var nm=m[1].replace(/\s+\d+[.,]\d{2}\s*\S?\s*[xX×]\s*\d+$/,"").trim();
+  if(SKIP.test(nm)||!/[A-Za-zÄÖÜäöüß]{2,}/.test(nm))return;
+  items.push({n:nm.replace(/^\d+\s*[xX]?\s+/,"").trim(),a:a})
+ });
  var up=text.toUpperCase(),shops=["REWE","EDEKA","ALDI","LIDL","NETTO","ROSSMANN","PENNY","KAUFLAND","NORMA","MÜLLER","TEGUT","DM"],shop="";
  shops.forEach(function(k){if(!shop&&new RegExp("(^|[^A-ZÄÖÜ])"+k+"([^A-ZÄÖÜ]|$)").test(up))shop=k.charAt(0)+k.slice(1).toLowerCase()});
  if(shop==="Dm")shop="dm";
  if(!shop){var fl=lines.filter(function(l){return /[A-Za-zÄÖÜäöüß]{3,}/.test(l)})[0];shop=fl?fl.slice(0,30):""}
  var dm=text.match(/(\d{2})\.(\d{2})\.(\d{4}|\d{2})/),date=dm?(dm[3].length===2?"20"+dm[3]:dm[3])+"-"+dm[2]+"-"+dm[1]:null;
- S.draft=S.draft||{};if(shop)S.draft.t=shop;if(date)S.draft.d=date;
+ return {items:items,soll:soll,shop:shop,date:date}}
+function applyOcr(text){
+ var r=parseReceipt(text),items=r.items,soll=r.soll;
+ S.draft=S.draft||{};if(r.shop)S.draft.t=r.shop;if(r.date)S.draft.d=r.date;
  if(!items.length){S.msg="Auf dem Foto wurden keine Positionen erkannt. Trage sie unten von Hand ein.";draw();return}
  S.bon=items.map(function(it){return it.n+" "+it.a.toFixed(2).replace(".",",")}).join("\n");
  var e=document.getElementById("b1");if(e)e.value=S.bon;
