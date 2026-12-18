@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kassenblick">
 <meta name="theme-color" content="#1f4fd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f5;--card:#fff;--ink:#16202e;--mute:#667487;--line:#dde3ea;--acc:#1f4fd8;--warn:#c2410c;--warnbg:#fff1e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -166,6 +168,7 @@ function draw(){
  document.getElementById("nav").innerHTML=[["home","Übersicht"],["list","Buchungen"],["scan","Scannen"],["backup","Sicherung"]].map(function(n){return '<button class="'+(S.tab===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+n[1]+'</button>'}).join("");
 }
 draw();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 </script>
 </body>
 </html>
