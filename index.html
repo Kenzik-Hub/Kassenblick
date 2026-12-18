@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Kassenblick – Ausgaben-App</title>
-<meta name="claude:search" content="Prototyp einer Haushalts-App für Ausgaben. Belege und Kontoauszüge erfassen, Ausgaben nach Kategorien farbig auswerten, als Tabelle, Torten-, Balken- oder Säulendiagramm anzeigen, mit Vormonat vergleichen und große Ausgaben hervorheben. Ähnlich einer Budget- oder Finanz-Tracker-App.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kassenblick">
@@ -66,14 +65,10 @@ svg{display:block;margin:0 auto}
 <script>
 var CATS={"Lebensmittel":"#2f9e6b","Auto":"#3b6fd4","Wohnen":"#8b5cf6","Freizeit":"#f08c2e","Gesundheit":"#e5484d","Shopping":"#d6409f","Haushalt":"#14a3b8","Sonstiges":"#7a8594"};
 var KEYS={"Lebensmittel":["rewe","edeka","aldi","lidl","netto","dm ","rossmann","bäcker"],"Auto":["aral","shell","tank","werkstatt","kfz","atu","parken","adac"],"Wohnen":["miete","strom","vattenfall","telekom","internet","wasser"],"Freizeit":["kino","netflix","spotify","restaurant","cafe","fitness"],"Gesundheit":["apotheke","arzt","zahn"],"Shopping":["amazon","zalando","otto","ikea","mediamarkt"]};
-var DEMO=[
-["2026-11-01","Miete Wohnung",780,"Wohnen"],["2026-11-03","REWE",58.4,"Lebensmittel"],["2026-11-06","Aral Tankstelle",72,"Auto"],["2026-11-09","Netflix",13.99,"Freizeit"],["2026-11-12","Edeka",43.1,"Lebensmittel"],["2026-11-15","Apotheke",24.5,"Gesundheit"],["2026-11-18","Amazon",89.9,"Shopping"],["2026-11-21","Lidl",36.7,"Lebensmittel"],["2026-11-25","Restaurant Roma",48,"Freizeit"],["2026-11-28","Vattenfall Strom",65,"Wohnen"],
-["2026-12-01","Miete Wohnung",780,"Wohnen"],["2026-12-02","REWE",64.3,"Lebensmittel"],["2026-12-04","Werkstatt Müller",386.5,"Auto"],["2026-12-06","Aldi",41.2,"Lebensmittel"],["2026-12-08","Zalando",159.9,"Shopping"],["2026-12-10","Aral Tankstelle",68,"Auto"],["2026-12-12","Spotify",10.99,"Freizeit"],["2026-12-14","Zahnarzt",95,"Gesundheit"],["2026-12-15","Edeka",72.8,"Lebensmittel"],["2026-12-16","Vattenfall Strom",65,"Wohnen"],["2026-12-17","Kino",24,"Freizeit"]
-].map(function(r,i){return {id:i,d:r[0],t:r[1],a:r[2],c:r[3]}});
-var S={tab:"home",m:"2026-12",view:"pie",limit:150,tx:DEMO.slice(),draft:null,theme:null};
+var NOW=new Date();var S={tab:"home",m:NOW.getFullYear()+"-"+String(NOW.getMonth()+1).padStart(2,"0"),view:"pie",limit:150,tx:[],draft:null,theme:null};
 try{var saved=localStorage.getItem("kb2");if(saved){var o=JSON.parse(saved);if(o&&o.tx){S.tx=o.tx;S.view=o.view||S.view;S.limit=o.limit||S.limit}}}catch(e){}
 function save(){try{localStorage.setItem("kb2",JSON.stringify({tx:S.tx,view:S.view,limit:S.limit}))}catch(e){}}
-S.tx=S.tx.filter(function(t){var p=(t.t||"").split(" – ");return t.h!=="Einkauf"&&!(!t.b&&p.length>1&&CATS[p[p.length-1]])});save();
+S.tx=S.tx.filter(function(t){if(t.id<100)return false;var p=(t.t||"").split(" – ");return t.h!=="Einkauf"&&!(!t.b&&p.length>1&&CATS[p[p.length-1]])});save();
 function eur(n){return n.toLocaleString("de-DE",{style:"currency",currency:"EUR"})}
 function mlabel(m){var p=m.split("-");return new Date(+p[0],+p[1]-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"})}
 function shift(m,k){var p=m.split("-");var d=new Date(+p[0],+p[1]-1+k,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
