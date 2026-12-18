@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kassenblick – Ausgaben-App</title>
+<meta name="claude:search" content="Prototyp einer Haushalts-App für Ausgaben. Belege und Kontoauszüge erfassen, Ausgaben nach Kategorien farbig auswerten, als Tabelle, Torten-, Balken- oder Säulendiagramm anzeigen, mit Vormonat vergleichen und große Ausgaben hervorheben. Ähnlich einer Budget- oder Finanz-Tracker-App.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kassenblick">
+<meta name="theme-color" content="#1f4fd8">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#16202e;--mute:#667487;--line:#dde3ea;--acc:#1f4fd8;--warn:#c2410c;--warnbg:#fff1e6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f151e;--card:#182231;--ink:#eaf0f8;--mute:#93a1b5;--line:#2a3648;--acc:#6f9bff;--warn:#ffa56b;--warnbg:#3a2616}}
+:root[data-theme="dark"]{--bg:#0f151e;--card:#182231;--ink:#eaf0f8;--mute:#93a1b5;--line:#2a3648;--acc:#6f9bff;--warn:#ffa56b;--warnbg:#3a2616}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.4}
+main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:22px;margin:4px 0 12px;font-weight:800}
+h2{font-size:15px;margin:0 0 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.big{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.mute{color:var(--mute);font-size:13px}
+button,select,input{font:inherit;color:inherit}
+.mbtn{background:var(--card);border:1px solid var(--line);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.seg{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:8px 2px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+.bar{height:14px;border-radius:7px}
+.hrow{margin:8px 0}
+.cols{display:flex;align-items:flex-end;gap:8px;height:190px;padding-top:8px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;text-align:center}
+.col i{display:block;width:100%;border-radius:6px 6px 0 0;min-height:2px}
+.tx{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.tx .n{flex:1;min-width:0}
+.tx .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.big-tx{background:var(--warnbg);border-left:4px solid var(--warn);border-radius:8px;padding-left:8px;margin:4px 0}
+.tag{font-size:11px;font-weight:800;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:0 5px}
+.up{color:var(--warn);font-weight:600}.down{color:#168a55;font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;border:0;background:none;padding:12px 0;font-weight:600;font-size:13px;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--acc)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.go{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:800;cursor:pointer}
+:root:not([data-theme="light"]) .go{color:#0b1220}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:var(--mute)}
+.drop input{display:none}
+.pv{max-width:100%;max-height:200px;border-radius:10px;margin-top:10px}
+.hint{background:var(--bg);border-radius:10px;padding:10px;font-size:13px;color:var(--mute);margin-top:10px}
+svg{display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+var CATS={"Lebensmittel":"#2f9e6b","Auto":"#3b6fd4","Wohnen":"#8b5cf6","Freizeit":"#f08c2e","Gesundheit":"#e5484d","Shopping":"#d6409f","Haushalt":"#14a3b8","Sonstiges":"#7a8594"};
+var KEYS={"Lebensmittel":["rewe","edeka","aldi","lidl","netto","dm ","rossmann","bäcker"],"Auto":["aral","shell","tank","werkstatt","kfz","atu","parken","adac"],"Wohnen":["miete","strom","vattenfall","telekom","internet","wasser"],"Freizeit":["kino","netflix","spotify","restaurant","cafe","fitness"],"Gesundheit":["apotheke","arzt","zahn"],"Shopping":["amazon","zalando","otto","ikea","mediamarkt"]};
+var DEMO=[
+["2026-11-01","Miete Wohnung",780,"Wohnen"],["2026-11-03","REWE",58.4,"Lebensmittel"],["2026-11-06","Aral Tankstelle",72,"Auto"],["2026-11-09","Netflix",13.99,"Freizeit"],["2026-11-12","Edeka",43.1,"Lebensmittel"],["2026-11-15","Apotheke",24.5,"Gesundheit"],["2026-11-18","Amazon",89.9,"Shopping"],["2026-11-21","Lidl",36.7,"Lebensmittel"],["2026-11-25","Restaurant Roma",48,"Freizeit"],["2026-11-28","Vattenfall Strom",65,"Wohnen"],
+["2026-12-01","Miete Wohnung",780,"Wohnen"],["2026-12-02","REWE",64.3,"Lebensmittel"],["2026-12-04","Werkstatt Müller",386.5,"Auto"],["2026-12-06","Aldi",41.2,"Lebensmittel"],["2026-12-08","Zalando",159.9,"Shopping"],["2026-12-10","Aral Tankstelle",68,"Auto"],["2026-12-12","Spotify",10.99,"Freizeit"],["2026-12-14","Zahnarzt",95,"Gesundheit"],["2026-12-15","Edeka",72.8,"Lebensmittel"],["2026-12-16","Vattenfall Strom",65,"Wohnen"],["2026-12-17","Kino",24,"Freizeit"]
+].map(function(r,i){return {id:i,d:r[0],t:r[1],a:r[2],c:r[3]}});
+var S={tab:"home",m:"2026-12",view:"pie",limit:150,tx:DEMO.slice(),draft:null,theme:null};
+try{var saved=localStorage.getItem("kb2");if(saved){var o=JSON.parse(saved);if(o&&o.tx){S.tx=o.tx;S.view=o.view||S.view;S.limit=o.limit||S.limit}}}catch(e){}
+function save(){try{localStorage.setItem("kb2",JSON.stringify({tx:S.tx,view:S.view,limit:S.limit}))}catch(e){}}
+S.tx=S.tx.filter(function(t){var p=(t.t||"").split(" – ");return t.h!=="Einkauf"&&!(!t.b&&p.length>1&&CATS[p[p.length-1]])});save();
+function eur(n){return n.toLocaleString("de-DE",{style:"currency",currency:"EUR"})}
+function mlabel(m){var p=m.split("-");return new Date(+p[0],+p[1]-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"})}
+function shift(m,k){var p=m.split("-");var d=new Date(+p[0],+p[1]-1+k,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function inM(m){return S.tx.filter(function(t){return t.d.slice(0,7)===m})}
+function sums(list){var s={};Object.keys(CATS).forEach(function(c){s[c]=0});list.forEach(function(t){s[t.c]=(s[t.c]||0)+t.a});return s}
+function total(list){return list.reduce(function(a,t){return a+t.a},0)}
+function guess(t){t=(t||"").toLowerCase();for(var c in KEYS){if(KEYS[c].some(function(k){return t.indexOf(k)>-1}))return c}return "Sonstiges"}
+var PK={"Lebensmittel":["milch","brot","brötchen","butter","käse","joghurt","apfel","äpfel","banane","tomate","nudel","reis","eier","fleisch","wurst","schinken","kaffee","wasser","saft","bier","wein","schoko","müsli","gurke","kartoffel","hähnchen","lachs","salat","mehl","zucker"],"Haushalt":["shampoo","duschgel","zahnpasta","spülmittel","waschmittel","toilettenpapier","müllbeutel","seife","taschentücher","küchenrolle","deo"],"Gesundheit":["aspirin","ibuprofen","tablette","pflaster","hustensaft","vitamin","nasenspray"],"Auto":["benzin","diesel","super e10","motoröl","scheibenwisch","adblue"],"Freizeit":["zeitschrift","kino","ticket","buch","spiel"],"Shopping":["t-shirt","hose","jacke","schuhe","kabel","ladegerät"]};
+var LEARN={};try{LEARN=JSON.parse(localStorage.getItem("kb3")||"{}")||{}}catch(e){}
+function guessItem(n){var l=n.toLowerCase();if(LEARN[l])return LEARN[l];for(var c in PK){if(PK[c].some(function(k){return l.indexOf(k)>-1}))return c}return "Sonstiges"}
+function dot(c){return '<span class="dot" style="background:'+CATS[c]+'"></span>'}
+function dt(d){var p=d.split("-");return p[2]+"."+p[1]+"."}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function chart(s,tot){
+ var cs=Object.keys(s).filter(function(c){return s[c]>0}).sort(function(a,b){return s[b]-s[a]});
+ if(!cs.length)return '<p class="mute">Keine Ausgaben in diesem Monat.</p>';
+ var max=s[cs[0]],h="";
+ if(S.view==="pie"){
+  var off=25,svg='<svg viewBox="0 0 36 36" width="220" height="220">';
+  cs.forEach(function(c){var p=s[c]/tot*100;svg+='<circle cx="18" cy="18" r="15.9155" fill="none" stroke="'+CATS[c]+'" stroke-width="7" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"></circle>';off-=p});
+  svg+='<text x="18" y="18.8" text-anchor="middle" font-size="3.4" font-weight="800" fill="currentColor">'+Math.round(tot)+' €</text></svg>';
+  h=svg+'<div style="margin-top:10px">'+cs.map(function(c){return '<div class="row hrow"><span>'+dot(c)+c+'</span><span><b>'+eur(s[c])+'</b> <span class="mute">'+Math.round(s[c]/tot*100)+'%</span></span></div>'}).join("")+'</div>';
+ }else if(S.view==="bar"){
+  h=cs.map(function(c){return '<div class="hrow"><div class="row"><span>'+dot(c)+c+'</span><b>'+eur(s[c])+'</b></div><div class="bar" style="width:'+Math.max(3,s[c]/max*100)+'%;background:'+CATS[c]+'"></div></div>'}).join("");
+ }else if(S.view==="col"){
+  h='<div class="cols">'+cs.map(function(c){return '<div class="col"><span>'+Math.round(s[c])+'</span><i style="height:'+Math.max(2,s[c]/max*140)+'px;background:'+CATS[c]+'"></i><span style="margin-top:4px">'+c.slice(0,6)+'</span></div>'}).join("")+'</div>';
+ }else{
+  h='<table><tr><th>Kategorie</th><th>Betrag</th><th>Anteil</th></tr>'+cs.map(function(c){return '<tr><td>'+dot(c)+c+'</td><td>'+eur(s[c])+'</td><td>'+Math.round(s[c]/tot*100)+'%</td></tr>'}).join("")+'<tr><td><b>Gesamt</b></td><td><b>'+eur(tot)+'</b></td><td></td></tr></table>';
+ }
+ return h;
+}
+function txRow(t){var big=t.a>=S.limit;return '<div class="tx'+(big?' big-tx':'')+'">'+dot(t.c)+'<div class="n"><b>'+esc(t.t)+'</b><span class="mute">'+dt(t.d)+' · '+t.c+'</span></div>'+(big?'<span class="tag">GROSS</span>':'')+'<b>'+eur(t.a)+'</b></div>'}
+
+function home(){
+ var cur=inM(S.m),prev=inM(shift(S.m,-1)),tc=total(cur),tp=total(prev),sc=sums(cur),sp=sums(prev);
+ var diff=tc-tp,pct=tp?Math.round(diff/tp*100):0;
+ var bigs=groups(cur).filter(function(g){return g.a>=S.limit}).sort(function(a,b){return b.a-a.a});
+ var h='<div class="row"><button class="mbtn" onclick="mv(-1)" aria-label="Vormonat">‹</button><h1>'+mlabel(S.m)+'</h1><button class="mbtn" onclick="mv(1)" aria-label="Folgemonat">›</button></div>';
+ h+='<div class="card"><div class="mute">Ausgaben gesamt</div><div class="big">'+eur(tc)+'</div>';
+ h+=tp?'<div class="'+(diff>0?'up':'down')+'">'+(diff>0?'▲ ':'▼ ')+eur(Math.abs(diff))+' ('+Math.abs(pct)+' %) '+(diff>0?'mehr':'weniger')+' als im Vormonat</div>':'<div class="mute">Kein Vormonat zum Vergleichen</div>';
+ h+='</div>';
+ h+='<div class="seg">'+[["pie","Torte"],["bar","Balken"],["col","Säulen"],["tab","Tabelle"]].map(function(v){return '<button class="'+(S.view===v[0]?'on':'')+'" onclick="sv(\''+v[0]+'\')">'+v[1]+'</button>'}).join("")+'</div>';
+ h+='<div class="card">'+chart(sc,tc)+'</div>'+merchants(cur);
+ h+='<div class="card"><h2>Große Ausgaben (ab '+eur(S.limit)+')</h2>'+(bigs.length?bigs.map(grow).join(""):'<p class="mute">Keine großen Ausgaben.</p>')+'<label for="lim">Grenze für „groß“ in €</label><input id="lim" type="number" min="1" value="'+S.limit+'" onchange="S.limit=Math.max(1,+this.value||150);save();draw()"></div>';
+ h+='<div class="card"><h2>Vergleich mit '+mlabel(shift(S.m,-1))+'</h2><table><tr><th>Kategorie</th><th>Jetzt</th><th>Davor</th><th>Diff.</th></tr>';
+ Object.keys(CATS).forEach(function(c){if(!sc[c]&&!sp[c])return;var d=sc[c]-sp[c];h+='<tr><td>'+dot(c)+c+'</td><td>'+Math.round(sc[c])+' €</td><td>'+Math.round(sp[c])+' €</td><td class="'+(d>0?'up':d<0?'down':'')+'">'+(d>0?'+':'')+Math.round(d)+' €</td></tr>'});
+ return h+'</table></div>';
+}
+S.open={};function tg(k){S.open[k]=!S.open[k];draw()}
+function merchants(cur){var mm={};groups(cur).forEach(function(g){var k=g.h.trim().toLowerCase();if(!mm[k])mm[k]={n:g.h.trim(),a:0,c:0,cs:{}};mm[k].a+=g.a;mm[k].c++;g.items.forEach(function(t){mm[k].cs[t.c]=(mm[k].cs[t.c]||0)+t.a})});var ar=Object.keys(mm).map(function(k){return mm[k]}).sort(function(a,b){return b.a-a.a});if(!ar.length)return"";var mx=ar[0].a;return '<div class="card"><h2>Ausgaben pro Händler</h2>'+ar.map(function(m){return '<div class="hrow"><div class="row"><span>'+esc(m.n)+' <span class="mute">'+m.c+'×</span></span><b>'+eur(m.a)+'</b></div><div style="display:flex;height:14px;border-radius:7px;overflow:hidden;width:'+Math.max(3,m.a/mx*100)+'%">'+Object.keys(m.cs).map(function(c){return '<i style="flex:'+m.cs[c]+';background:'+CATS[c]+'"></i>'}).join("")+'</div></div>'}).join("")+'<div class="mute">Die Farben zeigen, in welche Kategorien die Ausgaben bei dem Händler fallen.</div></div>'}
+function groups(list){var m={},o=[];list.forEach(function(t){var k=t.b||("s"+t.id);if(!m[k]){m[k]={key:k,h:t.h||t.t,d:t.d,items:[],a:0,multi:!!t.b};o.push(m[k])}m[k].items.push(t);m[k].a+=t.a});return o.sort(function(a,b){return a.d<b.d?1:-1})}
+function grow(g){if(!g.multi)return txRow(g.items[0]);var big=g.a>=S.limit,cs=[];g.items.forEach(function(t){if(cs.indexOf(t.c)<0)cs.push(t.c)});return '<div class="'+(big?'big-tx':'')+'" style="padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)"><div class="row" role="button" tabindex="0" style="cursor:pointer" onclick="tg(\''+g.key+'\')"><div><b>'+(S.open[g.key]?'▾ ':'▸ ')+esc(g.h)+'</b><div class="mute">'+dt(g.d)+' · '+g.items.length+' Artikel · '+cs.map(function(c){return dot(c)}).join("")+'</div></div><div>'+(big?'<span class="tag">GROSS</span> ':'')+'<b>'+eur(g.a)+'</b></div></div>'+(!S.open[g.key]?'':g.items.map(function(t){return '<div class="row" style="padding:3px 0 0 8px;font-size:14px"><span>'+dot(t.c)+esc(t.t)+' <span class="mute">'+t.c+'</span></span><span>'+eur(t.a)+'</span></div>'}).join(""))+'</div>'}
+function list(){
+ var cur=inM(S.m).sort(function(a,b){return a.d<b.d?1:-1});
+ return '<div class="row"><button class="mbtn" onclick="mv(-1)" aria-label="Vormonat">‹</button><h1>'+mlabel(S.m)+'</h1><button class="mbtn" onclick="mv(1)" aria-label="Folgemonat">›</button></div><div class="card">'+(cur.length?groups(cur).map(grow).join(""):'<p class="mute">Noch keine Buchungen. Tippe unten auf „Scannen“.</p>')+'</div>';
+}
+function scan(){
+ var d=S.draft,h='<h1>Beleg scannen</h1>'+(S.msg?'<div class="hint" role="alert" style="color:var(--warn);font-weight:600">'+esc(S.msg)+'</div>':'')+'<div class="card"><label class="drop"><input type="file" accept="image/*,application/pdf" capture="environment" onchange="pick(this)">'+(d&&d.img?'<img class="pv" src="'+d.img+'" alt="Beleg-Vorschau">':'📷 Rechnung oder Kontoauszug fotografieren<br><span class="mute">oder Datei auswählen</span>')+'</label>';
+ h+='<div class="hint">Prototyp: Die automatische Texterkennung kommt in der echten App. Hier trägst du die Werte noch selbst ein, die Kategorie wird aber schon automatisch vorgeschlagen.</div></div>';
+ var t=Object.assign({t:"",a:"",d:new Date().toISOString().slice(0,10),c:"Sonstiges"},d||{});
+ h+='<div class="card"><label for="f1">Händler / Verwendungszweck</label><input id="f1" value="'+esc(t.t)+'" oninput="S.draft=S.draft||{};S.draft.t=this.value;var c=guess(this.value);S.draft.c=c;document.getElementById(\'f4\').value=c">';
+ h+='<label for="f2">Betrag in €</label><input id="f2" type="number" step="0.01" inputmode="decimal" value="'+t.a+'" oninput="S.draft=S.draft||{};S.draft.a=this.value">';
+ h+='<label for="f3">Datum</label><input id="f3" type="date" value="'+t.d+'" oninput="S.draft=S.draft||{};S.draft.d=this.value">';
+ h+='<label for="f4">Kategorie</label><select id="f4" onchange="S.draft=S.draft||{};S.draft.c=this.value">'+Object.keys(CATS).map(function(c){return '<option'+(c===t.c?' selected':'')+'>'+c+'</option>'}).join("")+'</select>';
+ h+='<button class="go" onclick="add()">Ausgabe speichern</button></div>';
+ h+='<div class="card"><h2>Kassenbon mit Produkten</h2><div class="mute">Eine Position pro Zeile, z. B. „Milch 1,19“. Händler und Datum kommen aus dem Formular oben. Jedes Produkt wird einzeln einer Kategorie zugeordnet.</div><textarea id="b1" rows="6" oninput="S.bon=this.value" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:8px;font:inherit;color:inherit" placeholder="Vollmilch 1,19&#10;Shampoo 2,95&#10;Ibuprofen 5,49">'+esc(S.bon||"")+'</textarea><div class="row" style="gap:8px"><button class="go" onclick="readBon()">Positionen erkennen</button><button class="go" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)" onclick="sample()">Beispiel</button></div>';
+ if(S.items&&S.items.length){var sm={};S.items.forEach(function(it,i){sm[it.c]=(sm[it.c]||0)+it.a});
+  h+='<div style="margin-top:12px">'+S.items.map(function(it,i){return '<div class="tx">'+dot(it.c)+'<div class="n"><b>'+esc(it.n)+'</b></div><b>'+eur(it.a)+'</b><select style="width:auto" aria-label="Kategorie" onchange="setItem('+i+',this.value)">'+Object.keys(CATS).map(function(c){return '<option'+(c===it.c?' selected':'')+'>'+c+'</option>'}).join("")+'</select></div>'}).join("")+'</div>';
+  h+='<div class="hint">Aufteilung: '+Object.keys(sm).map(function(c){return dot(c)+c+' '+eur(sm[c])}).join(' &nbsp; ')+'</div><button class="go" onclick="saveBon()">Aufgeteilt speichern ('+eur(total(S.items))+')</button>';}
+ return h+'</div>';
+}
+function sample(){S.bon="Vollmilch 1,19\nVollkornbrot 2,49\nBananen 1,69\nShampoo 2,95\nSpülmittel 1,45\nIbuprofen 5,49\nZeitschrift 3,90\nSchokolade 1,29";var e0=document.getElementById("b1");if(e0)e0.value=S.bon;readBon()}
+function readBon(){var el=document.getElementById("b1");if(el)S.bon=el.value;var its=[];(S.bon||"").split("\n").forEach(function(l){var m=l.trim().match(/^(.+?)\s+(-?\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)?$/i);if(m){its.push({n:m[1],a:parseFloat(m[2].replace(",",".")),c:guessItem(m[1])})}});if(!its.length){S.msg="Keine Positionen gefunden. Schreibe pro Zeile Produkt und Preis, z. B. Milch 1,19";S.items=null;draw();return}S.items=its;S.msg="";draw()}
+function setItem(i,c){S.items[i].c=c;LEARN[S.items[i].n.toLowerCase()]=c;try{localStorage.setItem("kb3",JSON.stringify(LEARN))}catch(e){}draw()}
+function saveBon(){var d=S.draft||{},h=(d.t||"").trim();if(!h){S.msg="Bitte oben einen Händler eintragen, z. B. REWE.";draw();return}var dd=d.d||new Date().toISOString().slice(0,10),g={};var bid="b"+Date.now();S.items.forEach(function(it,k){S.tx.push({id:Date.now()+k,d:dd,t:it.n,h:h,b:bid,a:it.a,c:it.c})});S.m=dd.slice(0,7);S.items=null;S.bon="";S.draft=null;S.tab="home";save();draw()}
+function pick(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){S.draft=S.draft||{};S.draft.img=f.type.indexOf("image")===0?r.result:null;draw()};r.readAsDataURL(f)}
+function add(){
+ var t=S.draft||{},v=(document.getElementById("f1").value||"").trim(),a=parseFloat(document.getElementById("f2").value),d=document.getElementById("f3").value,c=document.getElementById("f4").value;
+ if(!v||!(a>0)||!d){S.msg="Bitte Händler, Betrag und Datum ausfüllen.";draw();return}
+ S.tx.push({id:Date.now(),d:d,t:v,a:a,c:c});S.m=d.slice(0,7);S.draft=null;S.tab="home";save();draw();
+}
+function backup(){var ta='width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:10px;font:inherit;color:inherit;font-size:12px';var sec='background:var(--bg);color:var(--ink);border:1px solid var(--line)';return '<h1>Sicherung</h1>'+(S.bmsg?'<div class="hint" role="alert" style="color:var(--warn);font-weight:600">'+esc(S.bmsg)+'</div>':'')+'<div class="card"><h2>Daten sichern</h2><div class="mute">Alle Daten liegen nur auf diesem Gerät. Erstelle regelmäßig eine Sicherung und speichere den Text in Notizen oder Dateien.</div><textarea id="bk" rows="7" oninput="S.bk=this.value" style="'+ta+'" placeholder="Hier erscheint die Sicherung – oder füge eine gespeicherte Sicherung ein.">'+esc(S.bk||"")+'</textarea><button class="go" onclick="mkBackup()">Sicherung erstellen</button><button class="go" style="'+sec+'" onclick="cpBackup()">Text kopieren</button></div><div class="card"><h2>Wiederherstellen</h2><div class="mute">Füge oben den gesicherten Text ein und tippe auf den Button. Das ersetzt alle aktuellen Daten.</div><button class="go" onclick="restore()">Aus Text wiederherstellen</button></div>'}
+function mkBackup(){S.bk=JSON.stringify({v:1,tx:S.tx,learn:LEARN});S.bmsg="Sicherung erstellt. Tippe auf „Text kopieren“ und füge sie in Notizen ein.";draw()}
+function cpBackup(){var e=document.getElementById("bk");if(!e||!e.value){S.bmsg="Erstelle zuerst eine Sicherung.";draw();return}e.select();var ok=false;try{ok=document.execCommand("copy")}catch(x){}S.bmsg=ok?"Kopiert.":"Kopieren nicht möglich. Halte den markierten Text gedrückt und wähle „Kopieren“.";draw()}
+function restore(){var e=document.getElementById("bk");var o=null;try{o=JSON.parse(e?e.value:S.bk)}catch(x){}if(!o||!Array.isArray(o.tx)){S.bmsg="Der Text ist keine gültige Sicherung.";draw();return}S.tx=o.tx;LEARN=o.learn||{};try{localStorage.setItem("kb3",JSON.stringify(LEARN))}catch(x){}save();S.bmsg="Wiederhergestellt: "+o.tx.length+" Buchungen.";draw()}
+function mv(k){S.m=shift(S.m,k);draw()}
+function sv(v){S.view=v;save();draw()}
+function go(t){S.tab=t;S.msg="";S.bmsg="";draw()}
+function draw(){
+ document.getElementById("app").innerHTML=S.tab==="home"?home():S.tab==="list"?list():S.tab==="backup"?backup():scan();
+ document.getElementById("nav").innerHTML=[["home","Übersicht"],["list","Buchungen"],["scan","Scannen"],["backup","Sicherung"]].map(function(n){return '<button class="'+(S.tab===n[0]?'on':'')+'" onclick="go(\''+n[0]+'\')">'+n[1]+'</button>'}).join("");
+}
+draw();
+</script>
+</body>
+</html>
